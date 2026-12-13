@@ -374,7 +374,9 @@ async function btAll(){const b=$('#btall');if(btAllRun){btAllRun=0;return}if(!lo
    $('#sm').textContent=`Geriye test ${n+er}/${tot} coin · ${Object.keys(LED).length-rec0} yeni kayıt`;await new Promise(r=>setTimeout(r,0))}
  }catch(e){$('#sm').textContent='Geriye test başarısız: '+e.message}
  finally{const was=btAllRun;btAllRun=0;b.textContent='Geriye Test (tüm coinler)';try{sweep();perfUpd();await flush();side()}catch(e){}
-  $('#sm').textContent=`Geriye test ${was?'bitti':'durduruldu'}: ${n} coin, ${Object.keys(LED).length-rec0} yeni kayıt, ${((Date.now()-t0)/1000).toFixed(0)} sn${er?' · '+er+' hata':''}. Analiz ekranında kaynak "Geçmişten" seç veya PDF (tüm kayıtlar) indir.`}}
+  const why={};let ent=0;for(const k in LED){const x=LED[k];if(x.bt||x.src==='B'){if(x.e!=null)ent++;else if(x.res==='NA'&&x.reason)why[x.reason]=(why[x.reason]||0)+1}}
+  const top=Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>v+'× '+k).join(' | ');
+  $('#sm').textContent=`Geriye test ${was?'bitti':'durduruldu'}: ${n} coin, ${Object.keys(LED).length-rec0} yeni kayıt, ${ent} işlem açıldı, ${((Date.now()-t0)/1000).toFixed(0)} sn${er?' · '+er+' hata':''}.${ent?'':' İŞLEM AÇILMADI. En sık red nedenleri: '+(top||'yok')} Analiz ekranında kaynak "Geçmişten" seç veya PDF (tüm kayıtlar) indir.`;try{localStorage.hsp_btlast=JSON.stringify({n,ent,why})}catch(_){}}}
 function btRun(){if(!loaded||D.length<260)return;const key=mk+sym+tf;let c0=200;if(BT[key]){const i=D.findIndex(b=>b.t>=BT[key]);if(i>0)c0=Math.max(200,i-cfg.piv-12)}
  for(let c=c0;c<D.length-1;c++){const ps=detect(D.slice(0,c),cfg.piv,cfg.tol,cfg.min,0).filter(q=>q.dd&&q.dd.c&&q.dd.i>=c-cfg.piv-10);for(const q of ps)upsert(mk,sym,tf,D,q,'B',0)}
  BT[key]=D[D.length-2].t;
