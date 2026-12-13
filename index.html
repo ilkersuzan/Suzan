@@ -97,7 +97,7 @@ tr.dn td{opacity:.5}tr[data-i],tr[data-s]{cursor:pointer}tr[data-i]:hover,tr[dat
    <label class="kv"><span>Gün sonu PDF otomatik indir</span><input id="s_ap" type="checkbox"></label>
    <button class="save" id="sv">Tüm Ayarları Kaydet</button></div>
  </aside>
- <section class="box sc"><div class="hd"><h3>HARMONİK FORMASYON TARAMA TABLOSU</h3><div class="chips" id="chips"></div><span class="mu" id="sm"></span><button id="scanb">Futures Tara</button></div>
+ <section class="box sc"><div class="hd"><h3>HARMONİK FORMASYON TARAMA TABLOSU</h3><div class="chips" id="chips"></div><span class="mu" id="sm"></span><button id="scanb">Futures Tara</button> <button id="btall">Geriye Test (tüm coinler)</button></div>
   <div class="wrap"><table id="scn"></table></div></section>
 <details class="box an" id="an"><summary>ANALİZ VE DOĞRULAMA</summary><div class="pad"><div class="chips"><select id="f_grp" aria-label="f_grp"><option value="nm">Grup: Formasyon</option><option value="sc">Grup: Skor</option><option value="tf">Grup: Zaman dilimi</option><option value="dir">Grup: Yön</option><option value="rg">Grup: Rejim</option><option value="btc">Grup: BTC rejimi</option><option value="src">Grup: Kaynak</option><option value="et">Grup: Giriş türü</option><option value="ver">Grup: Sürüm</option></select><select id="f_src" aria-label="f_src"><option value="">Tüm kaynaklar</option><option value="T">Gerçekçi canlı</option><option value="C">Canlı (tümü)</option><option value="B">Geçmişten</option></select><select id="f_tf" aria-label="f_tf"><option value="">Tüm TF</option><option value="1m">1m</option><option value="5m">5m</option><option value="15m">15m</option><option value="30m">30m</option><option value="1h">1h</option><option value="4h">4h</option><option value="1d">1d</option><option value="1w">1w</option></select><select id="f_dir" aria-label="f_dir"><option value="">Long+Short</option><option value="1">Long</option><option value="-1">Short</option></select><select id="f_nm" aria-label="f_nm"><option value="">Tüm formasyonlar</option><option value="Gartley">Gartley</option><option value="Bat">Bat</option><option value="Butterfly">Butterfly</option><option value="Crab">Crab</option><option value="Shark">Shark</option><option value="Cypher">Cypher</option><option value="ABCD">ABCD</option><option value="ABCD 1.272">ABCD 1.272</option><option value="ABCD 1.618">ABCD 1.618</option></select><button id="x_csv">CSV (filtreli)</button><button id="x_json">JSON yedek</button><button id="x_imp">Yedek yükle</button><button id="x_log">Hata günlüğü</button><input type="file" id="x_file" accept=".json" hidden></div><div id="anb"></div></div></details>
 </div>
@@ -301,11 +301,11 @@ function drawdownPct(){const a=Object.values(LED).filter(x=>x.mode==='T'&&isClos
 function realizedPnl(){let eq=0;for(const x of Object.values(LED))if(x.mode==='T'&&isClosed(x))eq+=x.perf&&Number.isFinite(x.perf.net_pnl)?x.perf.net_pnl:(x.r||0)*(x.trade&&x.trade.initial_risk_amount||0);return eq}
 function openRiskCash(){return Object.values(LED).filter(x=>x.m==='F'&&x.mode==='T'&&x.e!=null&&!x.res&&x.trade).reduce((v,x)=>v+(x.trade.planned_risk_cash||x.trade.initial_risk_amount||0)*(x.rem||1),0)}
 /* ---- Harmonic kalite verisi ---- */
-function quality(d,q,ec,L,mt){const w=barMs(q.tf||tf),P=[q.x,q.a,q.b,q.c,q.dd],rs=rsi(d.slice(0,ec)),at=atr(d.slice(0,ec)),pz=q.prz,rule=T[q.nm];let inz=0;
+function quality(d,q,ec,L,mt){const w=barMs(q.tf||tf),P=[q.x,q.a,q.b,q.c,q.dd],rs=rsi(d.slice(0,ec)),at=atr(d.slice(0,ec)),pz=q.prz,rule=T[q.nm]||(q.abcd&&TA[q.nm]?[[1,1],TA[q.nm].bc,null,[TA[q.nm].cd,TA[q.nm].cd]]:[]);let inz=0;
  for(let j=q.c.i+1;j<ec;j++)if(d[j].l<=pz[1]&&d[j].h>=pz[0])inz++;
  const dev=q.R.map((v,k)=>{const g=rule[k];if(!g)return null;return v<g[0]?(v/g[0]-1)*100:v>g[1]?(v/g[1]-1)*100:0});
  return{points:P.map((p,k)=>({name:(q.abcd?'·ABCD':'XABCD')[k],price:p.v,bar_time:d[p.i].t,confirmed_at:d[Math.min(ec-1,p.i+L)].t+w})),legs:{XA:Math.abs(q.a.v-q.x.v),AB:Math.abs(q.b.v-q.a.v),BC:Math.abs(q.c.v-q.b.v),CD:Math.abs(q.dd.v-q.c.v)},
-  ratios:q.R,ratio_names:q.nm=='Cypher'?['AB/XA','XC/XA','CD/BC','CD/XC']:['AB/XA','BC/AB','CD/BC','AD/XA'],targets:rule,deviation_pct:dev,prz:pz,prz_width_pct:(pz[1]-pz[0])/q.dd.v*100,prz_width_atr:(pz[1]-pz[0])/at,
+  ratios:q.R,ratio_names:q.abcd?['-','BC/AB','CD/BC','CD/AB']:q.nm=='Cypher'?['AB/XA','XC/XA','CD/BC','CD/XC']:['AB/XA','BC/AB','CD/BC','AD/XA'],targets:rule,deviation_pct:dev,prz:pz,prz_width_pct:(pz[1]-pz[0])/q.dd.v*100,prz_width_atr:(pz[1]-pz[0])/at,
   d_dist_prz_atr:Math.max(0,pz[0]-q.dd.v,q.dd.v-pz[1])/at,confirm_type:'pivot',confirm_bars:L,bars_in_prz:inz,d_volume:d[q.dd.i].v,rsi_divergence:rs[q.b.i]!=null&&q.dir*(q.b.v-q.dd.v)>0&&q.dir*(rs[q.dd.i]-rs[q.b.i])>0,
   trend_align:mt?(mt==q.dir?1:0):null,invalidation:q.sl,subscores:{fib:q.parts[0],volume:q.parts[1],rsi:q.parts[2],mtf:q.parts[3],penalty:q.parts[4]},score:q.sc}}
 /* C→D bacağı: XABC (veya ABC) tamam, D'ye gidiş bekleniyor. C oluşunca D yönünde gir, fiyat PRZ'nin yakın ucuna (D) varınca kapat.
@@ -351,6 +351,28 @@ function btCD(m,s,t,D,c,q,mt){if(!cfg.cd||(cfg.blk5&&(TM[t]||60)<15)||q.dd||q.st
  const r=LED[id]={id,v:4,ver:10.0,pattern_id:id,signal_id:'S:'+id,m,s,tf:t,nm:q.nm+' C→D',cd:1,cdv:2,bt:1,cds:cfg.cdStop,parent:pid,dir,xt:D[q.x.i].t,ac:m=='F'?INFO[s]||null:null,src:'B',ft:b.t,detected_at:b.t,res:'',history:[],audit:[],flags:[],sc:q.sc,prz:q.prz,pe:q.ent,c:q.ent,sl:cdStop(q,dir),st:q.st};dirty=1;
  const q2=Object.assign({},q,{dir});r.adaptive=adaptiveScore(q2,D.slice(0,c),mt);r.ai_score=r.adaptive.score;r.snap=snapshot(D.slice(0,c),m,s,t);r.snap.regime=r.adaptive.regime;
  if(r.ai_score<cfg.aiMin)return reject(r,'C→D skoru eşik altı');enter(r,b);if(r.e!=null&&!r.res)feed(r,D)}
+/* Erken (PRZ'de) giriş geriye dönük testi (mum modeli): D bölgesine girince, tespit sonrası ilk mum açılışında giriş. */
+function btEarly(m,s,t,D,c,q,mt){if(q.dd||q.st!=="PRZ'de"||q.sc<cfg.min||(cfg.blk5&&(TM[t]||60)<15))return;
+ const pid=m+'|'+s+'|'+t+'|'+q.nm+'|'+D[q.x.i].t,id=pid+'|E';if(LED[id])return;const b=D[c];if(!b)return;const at=q.at||atr(D.slice(0,c));
+ const r=LED[id]={id,v:4,ver:10.0,pattern_id:id,signal_id:'S:'+id,m,s,tf:t,nm:q.nm+' erken',dir:q.dir,xt:D[q.x.i].t,ac:m=='F'?INFO[s]||null:null,src:'B',ft:b.t,detected_at:b.t,res:'',history:[],audit:[],flags:[],bt:1,sc:q.sc,prz:q.prz,pe:q.ent,c:q.c.v,sl:q.dir>0?q.prz[0]-.5*at:q.prz[1]+.5*at,st:q.st};dirty=1;
+ r.adaptive=adaptiveScore(q,D.slice(0,c),mt);r.ai_score=r.adaptive.score;r.snap=snapshot(D.slice(0,c),m,s,t);r.snap.regime=r.adaptive.regime;
+ if(r.ai_score<cfg.aiMin)return reject(r,'erken skor eşik altı');enter(r,b);r.entry_type='erken';if(r.e!=null&&!r.res)feed(r,D)}
+/* TÜM COİNLER GERİYE DÖNÜK TEST: gerçek Binance mumları üzerinde tüm formasyonlar (teyitli D, erken PRZ, C→D). Emir göndermez. */
+let btAllRun=0;
+async function btAll(){const b=$('#btall');if(btAllRun){btAllRun=0;return}if(!loaded)return;const sT=tf;if(cfg.blk5&&(TM[sT]||60)<15){$('#sm').textContent='Strateji 15M ve üstü: zaman dilimini 15M yap';return}
+ btAllRun=1;b.textContent='Durdur';const t0=Date.now();let n=0,tot=0,er=0,rec0=Object.keys(LED).length;
+ try{const tk=(await J('ticker/24hr','F')).filter(x=>/USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,cfg.nsc).map(x=>x.symbol);tot=tk.length;
+  for(const s of tk){if(!btAllRun)break;
+   try{const D2=kl(await J(`klines?symbol=${s}&interval=${sT}&limit=1500`,'F')),ht=HT[sT];let H=[],TR=[];
+    if(cfg.mtf&&ht){try{H=kl(await J(`klines?symbol=${s}&interval=${ht}&limit=500`,'F'));TR=H.map((_,k)=>k<50?0:(ema(H.slice(Math.max(0,k-249),k+1),20)>ema(H.slice(Math.max(0,k-249),k+1),50)?1:-1))}catch(e){log('bt MTF '+s,e)}}
+    const hm=(TM[ht]||60)*6e4,bm=barMs(sT);let k=-1;
+    for(let c=200;c<D2.length-1&&btAllRun;c+=2){const tEnd=D2[c-1].t+bm;while(k+1<H.length&&H[k+1].t+hm<=tEnd)k++;const mt=k>=50?TR[k]:0;
+     for(const q of detect(D2.slice(0,c),cfg.piv,cfg.tol,cfg.min,mt)){if(q.dd){if(q.dd.c&&q.dd.i>=c-cfg.piv-10)upsert('F',s,sT,D2,q,'B',mt)}else{btEarly('F',s,sT,D2,c,q,mt);btCD('F',s,sT,D2,c,q,mt)}}}
+    n++}catch(e){er++;log('bt '+s,e)}
+   $('#sm').textContent=`Geriye test ${n+er}/${tot} coin · ${Object.keys(LED).length-rec0} yeni kayıt`;await new Promise(r=>setTimeout(r,0))}
+ }catch(e){$('#sm').textContent='Geriye test başarısız: '+e.message}
+ finally{const was=btAllRun;btAllRun=0;b.textContent='Geriye Test (tüm coinler)';try{sweep();perfUpd();await flush();side()}catch(e){}
+  $('#sm').textContent=`Geriye test ${was?'bitti':'durduruldu'}: ${n} coin, ${Object.keys(LED).length-rec0} yeni kayıt, ${((Date.now()-t0)/1000).toFixed(0)} sn${er?' · '+er+' hata':''}. Analiz ekranında kaynak "Geçmişten" seç veya PDF (tüm kayıtlar) indir.`}}
 function btRun(){if(!loaded||D.length<260)return;const key=mk+sym+tf;let c0=200;if(BT[key]){const i=D.findIndex(b=>b.t>=BT[key]);if(i>0)c0=Math.max(200,i-cfg.piv-12)}
  for(let c=c0;c<D.length-1;c++){const ps=detect(D.slice(0,c),cfg.piv,cfg.tol,cfg.min,0).filter(q=>q.dd&&q.dd.c&&q.dd.i>=c-cfg.piv-10);for(const q of ps)upsert(mk,sym,tf,D,q,'B',0)}
  BT[key]=D[D.length-2].t;
@@ -738,7 +760,7 @@ $('#sv').onclick=async()=>{const v=(id,d,a,b)=>{const x=$(id).value;return x==='
 addEventListener('resize',()=>D.length&&draw());
 setInterval(()=>{if(!wsOk)load()},90000);setInterval(()=>{if(wsOk&&Date.now()-lm>45000){$('#ws').textContent='⚠ Veri eski, yeniden bağlanıyor';try{ws.close()}catch(e){}}},5000);setInterval(scan,120000);setInterval(tick,POLL);setInterval(fundingJob,30000);
 (function atClose(){const w=barMs(tf),wait=w-(now_()%w)+2500;setTimeout(()=>{if(now_()%barMs(tf)<15000)scan();atClose()},Math.min(wait,60000))})();setInterval(flush,8000);setInterval(autoPdf,30000);addEventListener('pagehide',flush);setInterval(()=>{if(!document.hidden)load()},300000);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else{load();scan();tick()}});addEventListener('online',()=>{load();scan()});
-fillSet();tfb();tbl();$('#pd').value=dayKey(Date.now());$('#pdfd').onclick=()=>savePdf($('#pd').value||dayKey(Date.now()));$('#pdfa').onclick=()=>savePdf('all');
+fillSet();tfb();tbl();$('#pd').value=dayKey(Date.now());$('#pdfd').onclick=()=>savePdf($('#pd').value||dayKey(Date.now()));$('#pdfa').onclick=()=>savePdf('all');$('#btall').onclick=()=>btAll();
 /* Sayfa görünürken ekranı açık tut (https gerekir) */
 const wake=()=>{try{if(!document.hidden&&navigator.wakeLock)navigator.wakeLock.request('screen').catch(e=>log('wakelock',e))}catch(e){log('wakelock',e)}};
 document.addEventListener('visibilitychange',wake);addEventListener('pointerdown',wake);wake();
