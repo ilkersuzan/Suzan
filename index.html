@@ -362,7 +362,7 @@ function btEarly(m,s,t,D,c,q,mt){if(q.dd||q.st!=="PRZ'de"||q.sc<cfg.min||(cfg.bl
 /* TÜM COİNLER GERİYE DÖNÜK TEST: gerçek Binance mumları üzerinde tüm formasyonlar (teyitli D, erken PRZ, C→D). Emir göndermez. */
 let btAllRun=0;
 async function btAll(){const b=$('#btall');if(btAllRun){btAllRun=0;return}if(!loaded)return;const sT=tf;if(cfg.blk5&&(TM[sT]||60)<15){$('#sm').textContent='Strateji 15M ve üstü: zaman dilimini 15M yap';return}
- btAllRun=1;b.textContent='Durdur';for(const k in LED){const x=LED[k];if(x.src==='B'&&x.mode!=='T')delete LED[k]}dirty=1;const t0=Date.now();let n=0,tot=0,er=0,rec0=Object.keys(LED).length;
+ let lastErr='';btAllRun=1;b.textContent='Durdur';for(const k in LED){const x=LED[k];if(x.src==='B'&&x.mode!=='T')delete LED[k]}dirty=1;const t0=Date.now();let n=0,tot=0,er=0,rec0=Object.keys(LED).length;
  try{const tk=(await J('ticker/24hr','F')).filter(x=>/USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,cfg.nsc).map(x=>x.symbol);tot=tk.length;
   for(const s of tk){if(!btAllRun)break;
    try{const D2=kl(await J(`klines?symbol=${s}&interval=${sT}&limit=1500`,'F')),ht=HT[sT];let H=[],TR=[];
@@ -370,13 +370,13 @@ async function btAll(){const b=$('#btall');if(btAllRun){btAllRun=0;return}if(!lo
     const hm=(TM[ht]||60)*6e4,bm=barMs(sT);let k=-1;
     for(let c=200;c<D2.length-1&&btAllRun;c+=2){const tEnd=D2[c-1].t+bm;while(k+1<H.length&&H[k+1].t+hm<=tEnd)k++;const mt=k>=50?TR[k]:0;
      for(const q of detect(D2.slice(0,c),cfg.piv,cfg.tol,cfg.min,mt)){if(q.dd){if(q.dd.c&&q.dd.i>=c-cfg.piv-10)upsert('F',s,sT,D2,q,'B',mt)}else{btEarly('F',s,sT,D2,c,q,mt);btCD('F',s,sT,D2,c,q,mt)}}}
-    n++}catch(e){er++;log('bt '+s,e)}
+    n++}catch(e){er++;lastErr=s+': '+(e&&e.message||e);log('bt '+s,e)}
    $('#sm').textContent=`Geriye test ${n+er}/${tot} coin · ${Object.keys(LED).length-rec0} yeni kayıt`;await new Promise(r=>setTimeout(r,0))}
  }catch(e){$('#sm').textContent='Geriye test başarısız: '+e.message}
  finally{const was=btAllRun;btAllRun=0;b.textContent='Geriye Test (tüm coinler)';try{sweep();perfUpd();await flush();side()}catch(e){}
   const why={};let ent=0;for(const k in LED){const x=LED[k];if(x.bt||x.src==='B'){if(x.e!=null)ent++;else if(x.res==='NA'&&x.reason)why[x.reason]=(why[x.reason]||0)+1}}
   const top=Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>v+'× '+k).join(' | ');
-  $('#sm').textContent=`Geriye test ${was?'bitti':'durduruldu'}: ${n} coin, ${Object.keys(LED).length-rec0} yeni kayıt, ${ent} işlem açıldı, ${((Date.now()-t0)/1000).toFixed(0)} sn${er?' · '+er+' hata':''}.${ent?'':' İŞLEM AÇILMADI. En sık red nedenleri: '+(top||'yok')} Analiz ekranında kaynak "Geçmişten" seç veya PDF (tüm kayıtlar) indir.`;try{localStorage.hsp_btlast=JSON.stringify({n,ent,why})}catch(_){}}}
+  $('#sm').textContent=`Geriye test ${was?'bitti':'durduruldu'}: ${n} coin, ${Object.keys(LED).length-rec0} yeni kayıt, ${ent} işlem açıldı, ${((Date.now()-t0)/1000).toFixed(0)} sn${er?' · '+er+' hata ('+lastErr+')':''}.${ent?'':' İŞLEM AÇILMADI. En sık red nedenleri: '+(top||'yok')} Analiz ekranında kaynak "Geçmişten" seç veya PDF (tüm kayıtlar) indir.`;try{localStorage.hsp_btlast=JSON.stringify({n,ent,why})}catch(_){}}}
 function btRun(){if(!loaded||D.length<260)return;const key=mk+sym+tf;let c0=200;if(BT[key]){const i=D.findIndex(b=>b.t>=BT[key]);if(i>0)c0=Math.max(200,i-cfg.piv-12)}
  for(let c=c0;c<D.length-1;c++){const ps=detect(D.slice(0,c),cfg.piv,cfg.tol,cfg.min,0).filter(q=>q.dd&&q.dd.c&&q.dd.i>=c-cfg.piv-10);for(const q of ps)upsert(mk,sym,tf,D,q,'B',0)}
  BT[key]=D[D.length-2].t;
@@ -707,7 +707,9 @@ function pdfBuild(recs,k){
  T(M,y,`NET KAR/ZARAR: ${f2(PT.net)} USDT  (brüt ${f2(PT.gross)} - komisyon ${PT.fee.toFixed(2)} - kayma ${PT.slip.toFixed(2)} - funding ${PT.fund.toFixed(2)})   [adaptif pozisyon büyüklüğü, kaldıraç ${cfg.lev}x sanal]`,1,8.5,PT.net>=0?GR:RD);y-=12;
  T(M,y,`Mum modeli / geçmişten (ayrı, ileri test DEĞİL): ${CB.n} işlem · net başarı ${pf2(CB.wr)} · toplam net R ${sg(CB.sr)} · PF ${pfx(CB.pf)} · net PnL ${f2(PB.net)} USDT`,0,8,MU);y-=12;
  T(M,y,`Açık pozisyonlar (gerçekleşmemiş; kapanan sonuçlara KATILMAZ): ${open} adet · anlık PnL ${f2(unr)} USDT`,0,8.5);y-=12;
- T(M,y,`Tüm zamanlar: gerçekçi canlı ${AT.n} işlem, toplam R ${sg(AT.sr)}, PF ${pfx(AT.pf)} · mum modeli ${A.n} işlem, toplam R ${sg(A.sr)}`,0,8,MU);y-=15;
+ T(M,y,`Tüm zamanlar: gerçekçi canlı ${AT.n} işlem, toplam R ${sg(AT.sr)}, PF ${pfx(AT.pf)} · mum modeli ${A.n} işlem, toplam R ${sg(A.sr)}`,0,8,MU);y-=12;
+ const why={};recs.forEach(r=>{if(r.e==null&&r.res==='NA'&&r.reason)why[r.reason]=(why[r.reason]||0)+1});const wl=Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ T(M,y,'Açılmayan kayıtların red nedenleri: '+(wl.map(([k,v])=>v+'x '+k.slice(0,40)).join(' | ')||'kayıtlı neden yok'),0,7,MU);y-=14;
  const g={};recs.forEach(r=>{const x=g[r.nm]||(g[r.nm]={n:0,t:0,w:0,s:0});x.n++;if(cl(r)&&r.r!=null){x.t++;if(r.r>0)x.w++;x.s+=r.r}});
  const ks=Object.keys(g).sort((a,b)=>g[b].n-g[a].n);
  if(ks.length){T(M,y,'Formasyon özeti',1,8.5,MU);y-=11;[['Formasyon',0],['Bulunan',90],['İşlem',140],['Net başarı',185],['Toplam R',235]].forEach(([n,dx])=>T(M+dx,y,n,1,7,MU));y-=10;
