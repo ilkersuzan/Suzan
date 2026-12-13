@@ -285,12 +285,12 @@ function adaptiveScore(q,d,mt){
  return {score:total,regime:rg,components:{harmonic:fib,regime:regimeScore,volume:volScore,momentum:rsiScore,mtf:mtfScore,confirmation:dScore,volatility:volatilityScore},rsi:rv,atrPct};
 }
 function riskPlan(r,e,qtyCap){
- const equity=Math.max(0,(+cfg.bal||0)+realizedPnl()),base=Math.max(.001,+cfg.riskPct||.5)/100;
+ const bt=r.src==='B'||r.bt,equity=Math.max(0,(+cfg.bal||0)+(bt?0:realizedPnl())),base=Math.max(.001,+cfg.riskPct||.5)/100;
  const score=Number.isFinite(r.ai_score)?r.ai_score:(r.sc||0),rg=r.snap&&r.snap.regime;
  let factor=score>=cfg.aiMin?1:0;/* geriye test: yüksek skor daha iyi sonuç vermedi, skora göre büyütme kaldırıldı */
  if(rg==='Yüksek volatilite')factor*=.5;
  if(r.snap&&r.snap.ext&&Number.isFinite(r.snap.ext.spread_pct)&&r.snap.ext.spread_pct>.15)factor*=.65;
- const dd=drawdownPct();if(dd>=5)factor=0;else if(dd>=3)factor*=.5;
+ const dd=bt?0:drawdownPct();if(dd>=5)factor=0;else if(dd>=3)factor*=.5;/* geriye test canlı drawdown kilidinden etkilenmez */
  const riskPct=Math.min(+cfg.riskMaxPct||.625,(base*100)*factor);
  const riskCash=equity*riskPct/100,stopDist=Math.abs(e-r.sl);
  if(!(equity>0&&riskCash>0&&stopDist>0&&e>0))return {ok:false,reason:'adaptif risk bütçesi veya stop mesafesi geçersiz'};
@@ -299,7 +299,7 @@ function riskPlan(r,e,qtyCap){
  if(!(qty>0&&Number.isFinite(qty)))return {ok:false,reason:'pozisyon miktarı hesaplanamadı'};
  return {ok:true,qty,notional:qty*e,riskCash,riskPct,factor,unitRisk,equity,drawdownPct:dd};
 }
-function drawdownPct(){const a=Object.values(LED).filter(x=>x.mode==='T'&&isClosed(x)).sort((x,y)=>x.xt2-y.xt2);let eq=0,peak=0,dd=0;for(const x of a){eq+=x.perf&&Number.isFinite(x.perf.net_pnl)?x.perf.net_pnl:(x.r||0)*(x.trade&&x.trade.initial_risk_amount||0);peak=Math.max(peak,eq)}dd=peak-eq;return cfg.bal>0?Math.max(0,dd)/(cfg.bal+peak)*100:0}
+function drawdownPct(){const a=Object.values(LED).filter(x=>x.mode==='T'&&isClosed(x)&&x.xt2>=Date.now()-2592e5).sort((x,y)=>x.xt2-y.xt2);let eq=0,peak=0,dd=0;for(const x of a){eq+=x.perf&&Number.isFinite(x.perf.net_pnl)?x.perf.net_pnl:(x.r||0)*(x.trade&&x.trade.initial_risk_amount||0);peak=Math.max(peak,eq)}dd=peak-eq;return cfg.bal>0?Math.max(0,dd)/(cfg.bal+peak)*100:0}
 function realizedPnl(){let eq=0;for(const x of Object.values(LED))if(x.mode==='T'&&isClosed(x))eq+=x.perf&&Number.isFinite(x.perf.net_pnl)?x.perf.net_pnl:(x.r||0)*(x.trade&&x.trade.initial_risk_amount||0);return eq}
 function openRiskCash(){return Object.values(LED).filter(x=>x.m==='F'&&x.mode==='T'&&x.e!=null&&!x.res&&x.trade).reduce((v,x)=>v+(x.trade.planned_risk_cash||x.trade.initial_risk_amount||0)*(x.rem||1),0)}
 /* ---- Harmonic kalite verisi ---- */
